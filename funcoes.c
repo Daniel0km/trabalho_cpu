@@ -35,141 +35,230 @@ void iniciar_cpu(){
     imm = 0;
     pc = 0;}
 
-void carregar_programa(unsigned char *memoria, char *nome_arquivo) {
-    FILE *arquivo = fopen(nome_arquivo, "r");
-    char linha[100];
-    int hexa;
-    char tipo;
-    char texto_restante[50];
 
-    if (arquivo == NULL) {
-        printf("Erro ao abrir arquivo!\n");
-        return;
+void busca() {
+    mar = pc;
+    // Puxa os 3 bytes consecutivamente
+    mbr = memoria[mar];
+    mar++;
+    mbr = (mbr << 8) + memoria[mar];//empurra pra caber mais um bayte
+    mar++;
+    mbr = (mbr << 8) + memoria[mar];
+}
+
+void decodifica() {
+    // Isola exatamente os 5 bits do Opcode no IR
+    ir = mbr >> 19;
+    // Extrai os operandos dependendo do grupo da instrução
+    if (ir >= 2 && ir <= 12) {//grupo 2
+        // Grupo ULA
+        ro0 = (mbr << 13) >> 29;
+        ro1 = (mbr << 16) >> 29;
     }
+    else if (ir == 13) {//grupo 3
+        // not
+        ro0 = (mbr << 13) >> 29;
+    }
+    else if (ir >= 14 && ir <= 20) {//grupo 4
+        // Jumps
+        imm = mbr & 0xFFFF;
+    }
+    else if (ir >= 21 && ir <= 29) {//grupo 5
+        // Imediatos e Memória
+        ro0 = (mbr << 13) >> 29;
+        imm = mbr & 0xFFFF;
+    }
+}
 
-    while (fgets(linha, sizeof(linha), arquivo) != NULL) {
+int executa() {
+    // Como estamos na Abordagem 1, 'ir' já contém o Opcode (0 a 29)
+    switch (ir) {
 
-        if (sscanf(linha, "%x;%c;%[^\n]", &hexa, &tipo, texto_restante) != 3) {
-            printf("Erro de leitura: %s\n", linha);
-            continue;
-        }
+        // ==========================================
+        // GRUPO 1: Sem operandos (Tamanho: 1 byte)
+        // ==========================================
+        case 0: // hlt
+            pc += 1;
+            return 1; // Retorna 1 para avisar o main() que a máquina deve parar [cite: 102]
 
-        switch (tipo) {
+        case 1: // nop
+            pc += 1; // Não faz nada, só avança o PC [cite: 106]
+            break;
 
-            // ================= DADOS =================
-            case 'd': {
-                int valor_dado;
-                sscanf(texto_restante, "%x", &valor_dado);
+        // ==========================================
+        // GRUPO 2: ULA e Registradores (Tamanho: 2 bytes)
+        // ==========================================
+        case 2: // ldr rX, rY (rX = *rY) [cite: 110]
+            mar = reg[ro1]; // MAR recebe o endereço salvo em rY
+            mbr = memoria[mar];
+            mar++;
+            mbr = (mbr << 8) | memoria[mar]; // Lê 16 bits da memória
+            reg[ro0] = mbr; // Salva no rX
+            pc += 2;
+            break;
 
-                memoria[hexa]     = (valor_dado >> 8) & 0xFF;
-                memoria[hexa + 1] = valor_dado & 0xFF;
-                break;
+        case 3: // str rX, rY (*rY = rX) [cite: 113]
+            mar = reg[ro1];
+            // Guarda rX (16 bits) na memória quebrando em dois bytes
+            memoria[mar] = (reg[ro0] >> 8) & 0xFF; // Parte Alta
+            memoria[mar + 1] = reg[ro0] & 0xFF;    // Parte Baixa
+            pc += 2;
+            break;
+
+        case 4: // add rX, rY [cite: 116]
+            reg[ro0] = reg[ro0] + reg[ro1];
+            pc += 2;
+            break;
+
+        case 5: // sub rX, rY [cite: 119]
+            reg[ro0] = reg[ro0] - reg[ro1];
+            pc += 2;
+            break;
+
+        case 6: // mul rX, rY [cite: 122]
+            reg[ro0] = reg[ro0] * reg[ro1];
+            pc += 2;
+            break;
+
+        case 7: // div rX, rY [cite: 125]
+            if (reg[ro1] != 0) { // Prevenção básica contra divisão por zero
+                reg[ro0] = reg[ro0] / reg[ro1];
             }
+            pc += 2;
+            break;
 
-            // ================= INSTRU��ES =================
-            case 'i': {
-    char mnemonico[10];
-    int regX = 0, regY = 0;
-    int valor_imm_z = 0;
-    unsigned char opcode = 0;
+        case 8: // cmp rX, rY [cite: 128]
+            // Atualiza as flags E, L e G [cite: 129, 142, 143]
+            if (reg[ro0] == reg[ro1]) e = 1; else e = 0;
+            if (reg[ro0] < reg[ro1])  l = 1; else l = 0;
+            if (reg[ro0] > reg[ro1])  g = 1; else g = 0;
+            pc += 2;
+            break;
 
-    sscanf(texto_restante, "%s", mnemonico);
+        case 9: // movr rX, rY [cite: 144]
+            reg[ro0] = reg[ro1];
+            pc += 2;
+            break;
 
-    // ===== GRUPO 1: sem operandos (Tamanho: 1 byte) =====
-    if (strcmp(mnemonico, "hlt") == 0) opcode = 0;
-    else if (strcmp(mnemonico, "nop") == 0) opcode = 1;
+        case 10: // and rX, rY [cite: 145]
+            reg[ro0] = reg[ro0] & reg[ro1];
+            pc += 2;
+            break;
 
-    if (strcmp(mnemonico, "hlt") == 0 || strcmp(mnemonico, "nop") == 0) {
-        memoria[hexa] = (opcode << 3);
+        case 11: // or rX, rY [cite: 146]
+            reg[ro0] = reg[ro0] | reg[ro1];
+            pc += 2;
+            break;
+
+        case 12: // xor rX, rY [cite: 147]
+            reg[ro0] = reg[ro0] ^ reg[ro1];
+            pc += 2;
+            break;
+
+        case 13: // not rX [cite: 148]
+            reg[ro0] = ~reg[ro0]; // Operador lógico NOT Bit-a-Bit no C
+            pc += 2;
+            break;
+
+        // ==========================================
+        // GRUPO 3: Desvios/Jumps (Tamanho: 3 bytes)
+        // ==========================================
+        case 14: // je Z [cite: 149]
+            if (e == 1) pc = imm; else pc += 3;
+            break;
+
+        case 15: // jne Z [cite: 152]
+            if (e == 0) pc = imm; else pc += 3;
+            break;
+
+        case 16: // jl Z [cite: 161]
+            if (l == 1) pc = imm; else pc += 3;
+            break;
+
+        case 17: // jle Z [cite: 162]
+            if (e == 1 || l == 1) pc = imm; else pc += 3;
+            break;
+
+        case 18: // jg Z [cite: 163]
+            if (g == 1) pc = imm; else pc += 3;
+            break;
+
+        case 19: // jge Z [cite: 164]
+            if (e == 1 || g == 1) pc = imm; else pc += 3;
+            break;
+
+        case 20: // jmp Z [cite: 167]
+            pc = imm; // Salto incondicional, pula direto sem testar nada
+            break;
+
+        // ==========================================
+        // GRUPO 4: Memória e Imediatos (Tamanho: 3 bytes)
+        // ==========================================
+        case 21: // ld rX, Z [cite: 168-171]
+            mar = imm;
+            mbr = memoria[mar];
+            mar++;
+            mbr = (mbr << 8) | memoria[mar]; // Lê 16 bits
+            reg[ro0] = mbr;
+            pc += 3;
+            break;
+
+        case 22: // st rX, Z [cite: 174-175]
+            mar = imm;
+            memoria[mar] = (reg[ro0] >> 8) & 0xFF; // Guarda Parte Alta
+            memoria[mar + 1] = reg[ro0] & 0xFF;    // Guarda Parte Baixa
+            pc += 3;
+            break;
+
+        case 23: // movi rX, IMM [cite: 178]
+            reg[ro0] = imm;
+            pc += 3;
+            break;
+
+        case 24: // addi rX, IMM [cite: 181]
+            reg[ro0] = reg[ro0] + imm;
+            pc += 3;
+            break;
+
+        case 25: // subi rX, IMM [cite: 184]
+            reg[ro0] = reg[ro0] - imm;
+            pc += 3;
+            break;
+
+        case 26: // muli rX, IMM [cite: 187]
+            reg[ro0] = reg[ro0] * imm;
+            pc += 3;
+            break;
+
+        case 27: // divi rX, IMM [cite: 190]
+            if (imm != 0) {
+                reg[ro0] = reg[ro0] / imm;
+            }
+            pc += 3;
+            break;
+
+        case 28: // lsh rX, IMM [cite: 192]
+            reg[ro0] = reg[ro0] << imm;
+            pc += 3;
+            break;
+
+        case 29: // rsh rX, IMM [cite: 195]
+            reg[ro0] = reg[ro0] >> imm;
+            pc += 3;
+            break;
+
+        // ==========================================
+        // TRATAMENTO DE ERRO
+        // ==========================================
+        default:
+            printf("Erro fatal de execucao: Opcode %d desconhecido no PC: %04X\n", ir, pc);
+            return 1; // Para o laço da máquina para não entrar em loop infinito lendo lixo
     }
 
-    // ===== GRUPO 2: dois registradores (Tamanho: 2 bytes) =====
-    else if (strcmp(mnemonico, "ldr") == 0  || strcmp(mnemonico, "str") == 0  ||
-             strcmp(mnemonico, "add") == 0  || strcmp(mnemonico, "sub") == 0  ||
-             strcmp(mnemonico, "mul") == 0  || strcmp(mnemonico, "div") == 0  ||
-             strcmp(mnemonico, "cmp") == 0  || strcmp(mnemonico, "movr") == 0 ||
-             strcmp(mnemonico, "and") == 0  || strcmp(mnemonico, "or") == 0   ||
-             strcmp(mnemonico, "xor") == 0) {
-
-        sscanf(texto_restante, "%*s r%d, r%d", &regX, &regY);
-
-        if (strcmp(mnemonico, "ldr") == 0) opcode = 2;
-        else if (strcmp(mnemonico, "str") == 0) opcode = 3;
-        else if (strcmp(mnemonico, "add") == 0) opcode = 4;
-        else if (strcmp(mnemonico, "sub") == 0) opcode = 5;
-        else if (strcmp(mnemonico, "mul") == 0) opcode = 6;
-        else if (strcmp(mnemonico, "div") == 0) opcode = 7;
-        else if (strcmp(mnemonico, "cmp") == 0) opcode = 8;
-        else if (strcmp(mnemonico, "movr") == 0) opcode = 9;
-        else if (strcmp(mnemonico, "and") == 0) opcode = 10;
-        else if (strcmp(mnemonico, "or")  == 0) opcode = 11;
-        else if (strcmp(mnemonico, "xor") == 0) opcode = 12;
-
-        memoria[hexa]     = (opcode << 3) | (regX & 0x07); // Byte 1: Opcode + RegX
-        memoria[hexa + 1] = regY & 0x07;                   // Byte 2: RegY
-    }
-
-    // ===== GRUPO 3: um registrador (Tamanho: 2 bytes) =====
-    else if (strcmp(mnemonico, "not") == 0) {
-        sscanf(texto_restante, "%*s r%d", &regX);
-        opcode = 13;
-        memoria[hexa]     = (opcode << 3) | (regX & 0x07);
-        memoria[hexa + 1] = 0; // O professor n�o especifica RegY, ent�o zeramos
-    }
-
-    // ===== GRUPO 4: jumps (Tamanho: 3 bytes) =====
-    else if (strcmp(mnemonico, "je") == 0  || strcmp(mnemonico, "jne") == 0 ||
-             strcmp(mnemonico, "jl") == 0  || strcmp(mnemonico, "jle") == 0 ||
-             strcmp(mnemonico, "jg") == 0  || strcmp(mnemonico, "jge") == 0 ||
-             strcmp(mnemonico, "jmp") == 0) {
-
-        sscanf(texto_restante, "%*s %x", &valor_imm_z);
-
-        if (strcmp(mnemonico, "je") == 0) opcode = 14;
-        else if (strcmp(mnemonico, "jne") == 0) opcode = 15;
-        else if (strcmp(mnemonico, "jl") == 0) opcode = 16;
-        else if (strcmp(mnemonico, "jle") == 0) opcode = 17;
-        else if (strcmp(mnemonico, "jg") == 0) opcode = 18;
-        else if (strcmp(mnemonico, "jge") == 0) opcode = 19;
-        else if (strcmp(mnemonico, "jmp") == 0) opcode = 20;
-
-        memoria[hexa]     = (opcode << 3);               // Byte 1: Opcode (sem Reg)
-        memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;   // Byte 2: Z (Parte Alta)
-        memoria[hexa + 2] = valor_imm_z & 0xFF;          // Byte 3: Z (Parte Baixa)
-    }
-
-    // ===== GRUPO 5: reg + imediato (Tamanho: 3 bytes) =====
-    else if (strcmp(mnemonico, "ld") == 0   || strcmp(mnemonico, "st") == 0   ||
-             strcmp(mnemonico, "movi") == 0 || strcmp(mnemonico, "addi") == 0 ||
-             strcmp(mnemonico, "subi") == 0 || strcmp(mnemonico, "muli") == 0 ||
-             strcmp(mnemonico, "divi") == 0 || strcmp(mnemonico, "lsh") == 0  ||
-             strcmp(mnemonico, "rsh") == 0) {
-
-        sscanf(texto_restante, "%*s r%d, %x", &regX, &valor_imm_z);
-
-        if (strcmp(mnemonico, "ld") == 0) opcode = 21;
-        else if (strcmp(mnemonico, "st") == 0) opcode = 22;
-        else if (strcmp(mnemonico, "movi") == 0) opcode = 23;
-        else if (strcmp(mnemonico, "addi") == 0) opcode = 24;
-        else if (strcmp(mnemonico, "subi") == 0) opcode = 25;
-        else if (strcmp(mnemonico, "muli") == 0) opcode = 26;
-        else if (strcmp(mnemonico, "divi") == 0) opcode = 27;
-        else if (strcmp(mnemonico, "lsh") == 0) opcode = 28;
-        else if (strcmp(mnemonico, "rsh") == 0) opcode = 29;
-
-        memoria[hexa]     = (opcode << 3) | (regX & 0x07); // Byte 1: Opcode + RegX
-        memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;     // Byte 2: IMM/Z (Parte Alta)
-        memoria[hexa + 2] = valor_imm_z & 0xFF;            // Byte 3: IMM/Z (Parte Baixa)
-    }
-
-    else {
-        printf("Erro: Instrucao '%s' desconhecida!\n", mnemonico);
-    }
-
-    break;
+    return 0; // Se executou qualquer instrução com sucesso, retorna 0 para a máquina continuar
 }
 
-    fclose(arquivo);
-}
+
+
 
 
