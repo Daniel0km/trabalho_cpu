@@ -259,6 +259,131 @@ int executa() {
 }
 
 
+int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
+    FILE *arquivo = fopen(nome_arquivo, "r");
+    if (arquivo == NULL) {
+        return 0; // Falhou, retorna 0
+    }
+    char linha[100];
+    int hexa;
+    char tipo;
+    char texto_restante[50];
 
+    while (fgets(linha, sizeof(linha), arquivo) != NULL) {
+        // Se a linha não tiver o formato "endereço;tipo;conteúdo", ignora
+        if (sscanf(linha, "%x;%c;%[^\n]", &hexa, &tipo, texto_restante) != 3) continue;
 
+        if (tipo == 'd') { // É UM DADO
+            int valor_dado;
+            sscanf(texto_restante, "%x", &valor_dado);
+            memoria[hexa] = (valor_dado >> 8) & 0xFF; // Parte Alta
+            memoria[hexa + 1] = valor_dado & 0xFF;    // Parte Baixa
+        }
+        else if (tipo == 'i') { // É UMA INSTRUÇÃO (Mnemônico)
+            char mnemonico[10];
+            int regX = 0, regY = 0, valor_imm_z = 0;
+            unsigned char opcode = 0;
 
+            sscanf(texto_restante, "%s", mnemonico);
+
+            // Mapeando Opcodes Exatos de 0 a 29
+            if (strcmp(mnemonico, "hlt") == 0) opcode = 0;
+            else if (strcmp(mnemonico, "nop") == 0) opcode = 1;
+            else if (strcmp(mnemonico, "ldr") == 0) opcode = 2;
+            else if (strcmp(mnemonico, "str") == 0) opcode = 3;
+            else if (strcmp(mnemonico, "add") == 0) opcode = 4;
+            else if (strcmp(mnemonico, "sub") == 0) opcode = 5;
+            else if (strcmp(mnemonico, "mul") == 0) opcode = 6;
+            else if (strcmp(mnemonico, "div") == 0) opcode = 7;
+            else if (strcmp(mnemonico, "cmp") == 0) opcode = 8;
+            else if (strcmp(mnemonico, "movr") == 0) opcode = 9;
+            else if (strcmp(mnemonico, "and") == 0) opcode = 10;
+            else if (strcmp(mnemonico, "or") == 0) opcode = 11;
+            else if (strcmp(mnemonico, "xor") == 0) opcode = 12;
+            else if (strcmp(mnemonico, "not") == 0) opcode = 13;
+            else if (strcmp(mnemonico, "je") == 0) opcode = 14;
+            else if (strcmp(mnemonico, "jne") == 0) opcode = 15;
+            else if (strcmp(mnemonico, "jl") == 0) opcode = 16;
+            else if (strcmp(mnemonico, "jle") == 0) opcode = 17;
+            else if (strcmp(mnemonico, "jg") == 0) opcode = 18;
+            else if (strcmp(mnemonico, "jge") == 0) opcode = 19;
+            else if (strcmp(mnemonico, "jmp") == 0) opcode = 20;
+            else if (strcmp(mnemonico, "ld") == 0) opcode = 21;
+            else if (strcmp(mnemonico, "st") == 0) opcode = 22;
+            else if (strcmp(mnemonico, "movi") == 0) opcode = 23;
+            else if (strcmp(mnemonico, "addi") == 0) opcode = 24;
+            else if (strcmp(mnemonico, "subi") == 0) opcode = 25;
+            else if (strcmp(mnemonico, "muli") == 0) opcode = 26;
+            else if (strcmp(mnemonico, "divi") == 0) opcode = 27;
+            else if (strcmp(mnemonico, "lsh") == 0) opcode = 28;
+            else if (strcmp(mnemonico, "rsh") == 0) opcode = 29;
+
+            // ===== Montagem na Memória baseada no Tamanho =====
+            if (opcode >= 0 && opcode <= 1) {
+                // 1 byte
+                memoria[hexa] = (opcode << 3);
+            }
+            else if (opcode >= 2 && opcode <= 12) {
+                // 2 bytes (Grupo ULA: rX, rY)
+                sscanf(texto_restante, "%*s r%d, r%d", &regX, &regY);
+                memoria[hexa] = (opcode << 3) | (regX & 0x07);
+                memoria[hexa + 1] = (regY & 0x07);
+            }
+            else if (opcode == 13) {
+                // 2 bytes (Grupo Not: rX)
+                sscanf(texto_restante, "%*s r%d", &regX);
+                memoria[hexa] = (opcode << 3) | (regX & 0x07);
+                memoria[hexa + 1] = 0;
+            }
+            else if (opcode >= 14 && opcode <= 20) {
+                // 3 bytes (Grupo Jumps: Endereço Z)
+                sscanf(texto_restante, "%*s %x", &valor_imm_z);
+                memoria[hexa] = (opcode << 3);
+                memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;
+                memoria[hexa + 2] = valor_imm_z & 0xFF;
+            }
+            else if (opcode >= 21 && opcode <= 29) {
+                // 3 bytes (Grupo Memória: rX, Endereço Z)
+                sscanf(texto_restante, "%*s r%d, %x", &regX, &valor_imm_z);
+                memoria[hexa] = (opcode << 3) | (regX & 0x07);
+                memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;
+                memoria[hexa + 2] = valor_imm_z & 0xFF;
+            }
+        }
+    }
+
+    fclose(arquivo);
+    return 1; // Sucesso
+}
+void rotina_impressao() {
+    // Imprime os registradores formatados em hexadecimal [cite: 693-724]
+    printf("\nCPU:\n");
+    printf("R0: \t%04X\tR1: \t%04X\tR2: \t%04X\tR3: \t%04X\n", reg[0], reg[1], reg[2], reg[3]);
+    printf("R4: \t%04X\tR5: \t%04X\tR6: \t%04X\tR7: \t%04X\n", reg[4], reg[5], reg[6], reg[7]);
+
+    // MBR tem 32 bits (8 digitos), MAR, IMM e PC tem 16 bits (4 digitos)
+    printf("MBR:\t%08X\tMAR:\t%04X\tIMM:\t%04X\tPC: \t%04X\n", mbr, mar, imm, pc);
+
+    // IR, RO0, RO1, E, L, G são menores
+    printf("IR: \t%02X\t\tRO0:\t%X\t\tRO1:\t%X\n", ir, ro0, ro1);
+    printf("E:  \t%X\t\tL:  \t%X\t\tG:  \t%X\n", e, l, g);
+
+    // Imprime o mapa de memória 16x16 [cite: 725-728]
+    printf("\nMemória:\n");
+    printf("   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F\n");
+
+    for (int i = 0; i < 256; i += 16) {
+        printf("%02X ", i); // Imprime o cabeçalho da linha (00, 10, 20... F0)
+
+        for (int j = 0; j < 16; j++) {
+            printf("%02X ", memoria[i + j]); // Imprime o conteúdo do byte
+        }
+        printf("\n"); // Pula de linha a cada 16 bytes
+    }
+
+    // Pausa exigida pelo trabalho [cite: 729-730]
+    printf("\nPressione ENTER para iniciar o proximo ciclo de maquina ou aperte CTRL+C para finalizar a execucao do trabalho.\n");
+
+    // Limpa o buffer do teclado e espera o usuário apertar ENTER
+    while(getchar() != '\n');
+}
