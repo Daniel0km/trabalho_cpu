@@ -4,6 +4,6 @@ void iniciar_cpu();
 void busca();
 void decodifica();
 int executa();
-int carregar_programa(char *nome_arquivo, unsigned char *memoria);
-void rotina_impressao();
+int carregar_programa(char *nome_arquivo, unsigned char *memoria);// adicionar o nome do arquivo caso esteja na mesma pasta ou o caminho do mesmo
+void rotina_impressao(); //faz a cpu ficar "bonita" ou seja entendivel
 #endif // HEADERS_H_INCLUDED
