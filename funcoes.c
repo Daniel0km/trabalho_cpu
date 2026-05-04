@@ -18,10 +18,10 @@ unsigned short int reg[8];
 
 void iniciar_cpu(){
     int i,j;
-    for(i = 0; i >= 256; i++){
+    for(i = 0; i <= 256; i++){
         memoria[i] = 0;
     }
-    for(j = 0; j >= 8; j++){
+    for(j = 0; j <= 8; j++){
         reg[j] = 0;
     }
     e = 0;
