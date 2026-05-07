@@ -1,5 +1,6 @@
 #ifndef HEADERS_H_INCLUDED
 #define HEADERS_H_INCLUDED
+int verifica_string(char a[], char b[]);// verifica se duas strings são iguais. usado em carregar_programa
 void iniciar_cpu();
 void busca();
 void decodifica();
