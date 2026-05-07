@@ -1,7 +1,6 @@
 #include "headers.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 unsigned char memoria[256];
 unsigned char e;//equal to
@@ -15,6 +14,17 @@ unsigned char ro1;
 unsigned short int imm;
 unsigned short int pc;
 unsigned short int reg[8];
+
+int verifica_string(char a[], char b[]){
+    int i = 0;
+    while(a[i] != "\0" && b[i] != "\0"){
+        if(a[i] != b[i])
+            return 0;
+        else
+            return 1;
+    i++;
+    }
+}
 
 void iniciar_cpu(){
     int i,j;
@@ -273,36 +283,36 @@ int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
             sscanf(texto_restante, "%s", mnemonico);
 
             // Mapeando Opcodes Exatos de 0 a 29
-            if (strcmp(mnemonico, "hlt") == 0) opcode = 0;
-            else if (strcmp(mnemonico, "nop") == 0) opcode = 1;
-            else if (strcmp(mnemonico, "ldr") == 0) opcode = 2;
-            else if (strcmp(mnemonico, "str") == 0) opcode = 3;
-            else if (strcmp(mnemonico, "add") == 0) opcode = 4;
-            else if (strcmp(mnemonico, "sub") == 0) opcode = 5;
-            else if (strcmp(mnemonico, "mul") == 0) opcode = 6;
-            else if (strcmp(mnemonico, "div") == 0) opcode = 7;
-            else if (strcmp(mnemonico, "cmp") == 0) opcode = 8;
-            else if (strcmp(mnemonico, "movr") == 0) opcode = 9;
-            else if (strcmp(mnemonico, "and") == 0) opcode = 10;
-            else if (strcmp(mnemonico, "or") == 0) opcode = 11;
-            else if (strcmp(mnemonico, "xor") == 0) opcode = 12;
-            else if (strcmp(mnemonico, "not") == 0) opcode = 13;
-            else if (strcmp(mnemonico, "je") == 0) opcode = 14;
-            else if (strcmp(mnemonico, "jne") == 0) opcode = 15;
-            else if (strcmp(mnemonico, "jl") == 0) opcode = 16;
-            else if (strcmp(mnemonico, "jle") == 0) opcode = 17;
-            else if (strcmp(mnemonico, "jg") == 0) opcode = 18;
-            else if (strcmp(mnemonico, "jge") == 0) opcode = 19;
-            else if (strcmp(mnemonico, "jmp") == 0) opcode = 20;
-            else if (strcmp(mnemonico, "ld") == 0) opcode = 21;
-            else if (strcmp(mnemonico, "st") == 0) opcode = 22;
-            else if (strcmp(mnemonico, "movi") == 0) opcode = 23;
-            else if (strcmp(mnemonico, "addi") == 0) opcode = 24;
-            else if (strcmp(mnemonico, "subi") == 0) opcode = 25;
-            else if (strcmp(mnemonico, "muli") == 0) opcode = 26;
-            else if (strcmp(mnemonico, "divi") == 0) opcode = 27;
-            else if (strcmp(mnemonico, "lsh") == 0) opcode = 28;
-            else if (strcmp(mnemonico, "rsh") == 0) opcode = 29;
+            if (verifica_string(mnemonico, "hlt") == 0) opcode = 0;
+            else if (verifica_string(mnemonico, "nop") == 0) opcode = 1;
+            else if (verifica_string(mnemonico, "ldr") == 0) opcode = 2;
+            else if (verifica_string(mnemonico, "str") == 0) opcode = 3;
+            else if (verifica_string(mnemonico, "add") == 0) opcode = 4;
+            else if (verifica_string(mnemonico, "sub") == 0) opcode = 5;
+            else if (verifica_string(mnemonico, "mul") == 0) opcode = 6;
+            else if (verifica_string(mnemonico, "div") == 0) opcode = 7;
+            else if (verifica_string(mnemonico, "cmp") == 0) opcode = 8;
+            else if (verifica_string(mnemonico, "movr") == 0) opcode = 9;
+            else if (verifica_string(mnemonico, "and") == 0) opcode = 10;
+            else if (verifica_string(mnemonico, "or") == 0) opcode = 11;
+            else if (verifica_string(mnemonico, "xor") == 0) opcode = 12;
+            else if (verifica_string(mnemonico, "not") == 0) opcode = 13;
+            else if (verifica_string(mnemonico, "je") == 0) opcode = 14;
+            else if (verifica_string(mnemonico, "jne") == 0) opcode = 15;
+            else if (verifica_string(mnemonico, "jl") == 0) opcode = 16;
+            else if (verifica_string(mnemonico, "jle") == 0) opcode = 17;
+            else if (verifica_string(mnemonico, "jg") == 0) opcode = 18;
+            else if (verifica_string(mnemonico, "jge") == 0) opcode = 19;
+            else if (verifica_string(mnemonico, "jmp") == 0) opcode = 20;
+            else if (verifica_string(mnemonico, "ld") == 0) opcode = 21;
+            else if (verifica_string(mnemonico, "st") == 0) opcode = 22;
+            else if (verifica_string(mnemonico, "movi") == 0) opcode = 23;
+            else if (verifica_string(mnemonico, "addi") == 0) opcode = 24;
+            else if (verifica_string(mnemonico, "subi") == 0) opcode = 25;
+            else if (verifica_string(mnemonico, "muli") == 0) opcode = 26;
+            else if (verifica_string(mnemonico, "divi") == 0) opcode = 27;
+            else if (verifica_string(mnemonico, "lsh") == 0) opcode = 28;
+            else if (verifica_string(mnemonico, "rsh") == 0) opcode = 29;
 
             // ===== Montagem na Memória baseada no Tamanho =====
             if (opcode >= 0 && opcode <= 1) {
