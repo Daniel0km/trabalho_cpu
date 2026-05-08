@@ -16,23 +16,18 @@ unsigned short int reg[8];
 
 int verifica_string(char a[], char b[]){
     int i = 0;
-    while(a[i] != '\0' && b[i] != '\0'){
+    while(a[i] != '\0' || b[i] != '\0'){
         if(a[i] != b[i])
-            return 0;
-        else
             return 1;
     i++;
     }
+    return 0;
 }
 
 void iniciar_cpu(){
     int i,j;
-    for(i = 0; i <= 256; i++){
-        memoria[i] = 0;
-    }
-    for(j = 0; j <= 8; j++){
-        reg[j] = 0;
-    }
+    for(i = 0; i < 256; i++)memoria[i] = 0;
+    for(j = 0; j < 8; j++)  reg[j] = 0;
     e = 0;
     l =0;
     g = 0;
@@ -57,7 +52,7 @@ void busca() {
 
 void decodifica() {
     ir = mbr >> 19;// Isola exatamente os 5 bits do Opcode no IR
-    // Extrai os operandos dependendo do grupo da instru√ß√£o
+    // Extrai os operandos dependendo do grupo da instruÁ„o
     if (ir >= 2 && ir <= 12) {//grupo 2
         // Grupo ULA
         ro0 = (mbr << 13) >> 29;
@@ -72,7 +67,7 @@ void decodifica() {
         imm = mbr & 0xFFFF;
     }
     else if (ir >= 21 && ir <= 29) {//grupo 5
-        // Imediatos e Mem√≥ria
+        // Imediatos e MemÛria
         ro0 = (mbr << 13) >> 29;
         imm = mbr & 0xFFFF;
     }
@@ -84,25 +79,25 @@ int executa() {
         // GRUPO 1: Sem operandos (Tamanho: 1 byte)
         case 0: // hlt
             pc += 1;
-            return 1; // Retorna 1 para avisar o main() que a m√°quina deve parar
+            return 1; // Retorna 1 para avisar o main() que a m·quina deve parar
 
         case 1: // nop
-            pc += 1; // N√£o faz nada, s√≥ avan√ßa o PC
+            pc += 1; // N„o faz nada, sÛ avanÁa o PC
             break;
 
         // GRUPO 2: ULA e Registradores (Tamanho: 2 bytes)
         case 2: // ldr rX, rY (rX = *rY)
-            mar = reg[ro1]; // MAR recebe o endere√ßo salvo em rY
+            mar = reg[ro1]; // MAR recebe o endereÁo salvo em rY
             mbr = memoria[mar];
             mar++;
-            mbr = (mbr << 8) | memoria[mar]; // L√™ 16 bits da mem√≥ria
+            mbr = (mbr << 8) | memoria[mar]; // LÍ 16 bits da memÛria
             reg[ro0] = mbr; // Salva no rX
             pc += 2;
             break;
 
         case 3: // str rX, rY (*rY = rX)
             mar = reg[ro1];
-            // Guarda rX (16 bits) na mem√≥ria quebrando em dois bytes
+            // Guarda rX (16 bits) na memÛria quebrando em dois bytes
             memoria[mar] = (reg[ro0] >> 8) & 0xFF; // Parte Alta
             memoria[mar + 1] = reg[ro0] & 0xFF;    // Parte Baixa
             pc += 2;
@@ -124,7 +119,7 @@ int executa() {
             break;
 
         case 7: // div rX, rY
-            if (reg[ro1] != 0) { // Preven√ß√£o b√°sica contra divis√£o por zero
+            if (reg[ro1] != 0) { // PrevenÁ„o b·sica contra divis„o por zero
                 reg[ro0] = reg[ro0] / reg[ro1];
             }
             pc += 2;
@@ -159,7 +154,7 @@ int executa() {
             break;
 
         case 13: // not rX
-            reg[ro0] = ~reg[ro0]; // Operador l√≥gico NOT Bit-a-Bit no C
+            reg[ro0] = ~reg[ro0]; // Operador lÛgico NOT Bit-a-Bit no C
             pc += 2;
             break;
 
@@ -192,12 +187,12 @@ int executa() {
             pc = imm; // Salto incondicional, pula direto sem testar nada
             break;
 
-        // GRUPO 4: Mem√≥ria e Imediatos (Tamanho: 3 bytes)
+        // GRUPO 4: MemÛria e Imediatos (Tamanho: 3 bytes)
         case 21: // ld rX, Z
             mar = imm;
             mbr = memoria[mar];
             mar++;
-            mbr = (mbr << 8) | memoria[mar]; // L√™ 16 bits
+            mbr = (mbr << 8) | memoria[mar]; // LÍ 16 bits
             reg[ro0] = mbr;
             pc += 3;
             break;
@@ -248,11 +243,11 @@ int executa() {
 
         // TRATAMENTO DE ERRO
         default:
-            printf("Erro fatal de execucao: Opcode %d desconhecido no PC: %04X\n", ir, pc);// Para o la√ßo da m√°quina para n√£o entrar em loop infinito lendo lixo
+            printf("Erro fatal de execucao: Opcode %d desconhecido no PC: %04X\n", ir, pc);// Para o laÁo da m·quina para n„o entrar em loop infinito lendo lixo
             return 1;
     }
 
-    return 0; // Se executou qualquer instru√ß√£o com sucesso, retorna 0 para a m√°quina continuar
+    return 0; // Se executou qualquer instruÁ„o com sucesso, retorna 0 para a m·quina continuar
 }
 
 int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
@@ -266,21 +261,28 @@ int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
     char texto_restante[50];
 
     while (fgets(linha, sizeof(linha), arquivo) != NULL) {
-        if (sscanf(linha, "%x;%c;%[^\n]", &hexa, &tipo, texto_restante) != 3) return 0;//se a linha n√£o est√° correta a cpu n√£o l√™
-
-        if (tipo == 'd') { // √â UM DADO
+        if (sscanf(linha, "%x;%c;%[^\n]", &hexa, &tipo, texto_restante) != 3){
+            fclose(arquivo);
+            return 0;//se a linha n„o est· correta a cpu n„o lÍ
+        }
+        switch(tipo){
+        case 'd':{ // … UM DADO
             int valor_dado;
             sscanf(texto_restante, "%x", &valor_dado);
             memoria[hexa] = (valor_dado >> 8) & 0xFF; // Parte Alta
             memoria[hexa + 1] = valor_dado & 0xFF;    // Parte Baixa
-        }
-        else if (tipo == 'i') { // √â UMA INSTRU√á√ÉO (Mnem√¥nico)
+            break;}
+
+        case 'i': { // … UMA INSTRU«√O (MnemÙnico)
             char mnemonico[10];
             int regX = 0, regY = 0, valor_imm_z = 0;
-            unsigned char opcode = 0;
+            unsigned char opcode = 255;
 
             sscanf(texto_restante, "%s", mnemonico);
-
+            if(sscanf(texto_restante, "%s", mnemonico) != 1){
+                fclose(arquivo);
+                return 0;
+            }
             // Mapeando Opcodes Exatos de 0 a 29
             if (verifica_string(mnemonico, "hlt") == 0) opcode = 0;
             else if (verifica_string(mnemonico, "nop") == 0) opcode = 1;
@@ -313,7 +315,12 @@ int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
             else if (verifica_string(mnemonico, "lsh") == 0) opcode = 28;
             else if (verifica_string(mnemonico, "rsh") == 0) opcode = 29;
 
-            // ===== Montagem na Mem√≥ria baseada no Tamanho =====
+            //Montagem na MemÛria baseada no Tamanho
+            if(opcode == 255){
+                printf("erro ao ler o minemoneco");
+                fclose(arquivo);
+                return 0;
+            }
             if (opcode >= 0 && opcode <= 1) {
                 // 1 byte
                 memoria[hexa] = (opcode << 3);
@@ -331,25 +338,33 @@ int carregar_programa(char *nome_arquivo, unsigned char *memoria) {
                 memoria[hexa + 1] = 0;
             }
             else if (opcode >= 14 && opcode <= 20) {
-                // 3 bytes (Grupo Jumps: Endere√ßo Z)
+                // 3 bytes (Grupo Jumps: EndereÁo Z)
                 sscanf(texto_restante, "%*s %x", &valor_imm_z);
                 memoria[hexa] = (opcode << 3);
                 memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;
                 memoria[hexa + 2] = valor_imm_z & 0xFF;
             }
             else if (opcode >= 21 && opcode <= 29) {
-                // 3 bytes (Grupo Mem√≥ria: rX, Endere√ßo Z)
+                // 3 bytes (Grupo MemÛria: rX, EndereÁo Z)
                 sscanf(texto_restante, "%*s r%d, %x", &regX, &valor_imm_z);
                 memoria[hexa] = (opcode << 3) | (regX & 0x07);
                 memoria[hexa + 1] = (valor_imm_z >> 8) & 0xFF;
                 memoria[hexa + 2] = valor_imm_z & 0xFF;
             }
         }
+        break;
+
+        default:
+            printf("tipo de dado incorreto");
+            return 0;
+            break;
+            }
     }
 
     fclose(arquivo);
     return 1; // Sucesso
 }
+
 void rotina_impressao() {
     // Imprime os registradores formatados em hexadecimal [cite: 693-724]
     printf("\nCPU:\n");
@@ -359,19 +374,19 @@ void rotina_impressao() {
     // MBR tem 32 bits (8 digitos), MAR, IMM e PC tem 16 bits (4 digitos)
     printf("MBR:\t%08X\tMAR:\t%04X\tIMM:\t%04X\tPC: \t%04X\n", mbr, mar, imm, pc);
 
-    // IR, RO0, RO1, E, L, G s√£o menores
+    // IR, RO0, RO1, E, L, G s„o menores
     printf("IR: \t%02X\t\tRO0:\t%X\t\tRO1:\t%X\n", ir, ro0, ro1);
     printf("E:  \t%X\t\tL:  \t%X\t\tG:  \t%X\n", e, l, g);
 
-    // Imprime o mapa de mem√≥ria 16x16 [cite: 725-728]
-    printf("\nMem√≥ria:\n");
+    // Imprime o mapa de memÛria 16x16 [cite: 725-728]
+    printf("\nMemÛria:\n");
     printf("   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F\n");
 
     for (int i = 0; i < 256; i += 16) {
-        printf("%02X ", i); // Imprime o cabe√ßalho da linha (00, 10, 20... F0)
+        printf("%02X ", i); // Imprime o cabeÁalho da linha (00, 10, 20... F0)
 
         for (int j = 0; j < 16; j++) {
-            printf("%02X ", memoria[i + j]); // Imprime o conte√∫do do byte
+            printf("%02X ", memoria[i + j]); // Imprime o conte˙do do byte
         }
         printf("\n"); // Pula de linha a cada 16 bytes
     }
@@ -379,6 +394,7 @@ void rotina_impressao() {
     // Pausa exigida pelo trabalho [cite: 729-730]
     printf("\nPressione ENTER para iniciar o proximo ciclo de maquina ou aperte CTRL+C para finalizar a execucao do trabalho.\n");
 
-    // Limpa o buffer do teclado e espera o usu√°rio apertar ENTER
-    while(getchar() != '\n');
+    // Limpa o buffer do teclado e espera o usu·rio apertar ENTER
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
 }

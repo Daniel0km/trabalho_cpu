@@ -1,6 +1,4 @@
 #include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
 #include "funcoes.c"
 
 // variaveis globais
@@ -20,17 +18,18 @@ unsigned short int reg[8];
 
 int main(){
     iniciar_cpu();// zera todas as variaveis
-    if(carregar_programa("arquivo_teste.txt", memoria) == 1){
+    if(carregar_programa("1.txt", memoria) == 1){
         int flag = 0;
         do{
             busca();
             decodifica();
-            flag = executa();//O hlt j√° adiciona 1 a flag
+            flag = executa();//O hlt j· adiciona 1 a flag
             rotina_impressao();
 
         }while(flag==0);}
     else
         printf("a cpu nao pode operar sem um arquivo de base");
     return 0;
+
 }
 
